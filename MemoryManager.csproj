@@ -8,7 +8,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MemoryManager</AssemblyName>
     <RootNamespace>MemoryManager</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyTitle>MemoryManager - Windows 内存管理工具</AssemblyTitle>
     <Description>轻量级 Windows 内存管理工具，插件化架构，支持游戏/开发/日志分析模式</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -27,6 +28,12 @@
 
   <ItemGroup>
     <ProjectReference Include="Contracts\MemoryManager.Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- 应用图标：既作为 exe 图标资源，也作为 WPF 窗口图标资源 -->
+  <ItemGroup>
+    <None Remove="app.ico" />
+    <Resource Include="app.ico" />
   </ItemGroup>
 
   <!-- 内置插件清单 plugin.json 输出到运行目录 Plugins/<id>/plugin.json -->

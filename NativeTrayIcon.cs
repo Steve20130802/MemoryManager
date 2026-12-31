@@ -163,14 +163,19 @@ namespace MemoryManager
             
             IntPtr oldBm = SelectObject(hdc, hbmColor);
             
-            // 填充蓝色背景 (RGB: 0x1F4E79 = 0x794E1F in BGR)
-            uint bgColor = 0xFF794E1F; // Alpha=255, Blue, Green, Red
+            // 填充品牌渐变背景（indigo #4F46E5 → violet #7C3AED，圆角裁剪）
             unsafe
             {
                 uint* pixels = (uint*)colorBits;
-                for (int i = 0; i < SIZE * SIZE; i++)
+                for (int y = 0; y < SIZE; y++)
+                for (int x = 0; x < SIZE; x++)
                 {
-                    pixels[i] = bgColor;
+                    if (!InsideRoundedRect(x, y, SIZE, 4)) { pixels[y * SIZE + x] = 0x00000000; continue; }
+                    float t = (x + y) / (2f * (SIZE - 1));
+                    byte cr = (byte)(0xE5 + (0xED - 0xE5) * t);
+                    byte cg = (byte)(0x46 + (0x3A - 0x46) * t);
+                    byte cb = (byte)(0x4F + (0x7C - 0x4F) * t);
+                    pixels[y * SIZE + x] = 0xFF000000u | ((uint)cb << 16) | ((uint)cg << 8) | cr;
                 }
             }
             
@@ -186,13 +191,15 @@ namespace MemoryManager
             DeleteObject(font);
             SelectObject(hdc, oldBm);
             
-            // 修复 alpha 通道：GDI 绘制操作会将 alpha 清零，需要手动设为不透明
+            // 修复 alpha 通道：GDI 文本绘制会把 alpha 清零；圆角外像素保持全透明
             unsafe
             {
                 uint* pixels = (uint*)colorBits;
-                for (int i = 0; i < SIZE * SIZE; i++)
+                for (int y = 0; y < SIZE; y++)
+                for (int x = 0; x < SIZE; x++)
                 {
-                    pixels[i] |= 0xFF000000; // 设置 alpha = 255
+                    int i = y * SIZE + x;
+                    pixels[i] = InsideRoundedRect(x, y, SIZE, 4) ? (pixels[i] | 0xFF000000) : 0x00000000;
                 }
             }
             
@@ -218,13 +225,15 @@ namespace MemoryManager
                 return IntPtr.Zero;
             }
             
-            // Mask 全黑（透明）
+            // Mask：圆角内不透明(1)、圆角外透明(0)；1bpp 每行 stride=4 字节，MSB 为最左像素
             unsafe
             {
                 byte* maskPixels = (byte*)maskBits;
-                for (int i = 0; i < SIZE * SIZE / 8; i++)
+                for (int y = 0; y < SIZE; y++)
+                for (int x = 0; x < SIZE; x++)
                 {
-                    maskPixels[i] = 0x00;
+                    if (InsideRoundedRect(x, y, SIZE, 4))
+                        maskPixels[y * 4 + x / 8] |= (byte)(0x80 >> (x % 8));
                 }
             }
             
@@ -243,6 +252,22 @@ namespace MemoryManager
             DeleteObject(hbmMask);
             
             return icon;
+        }
+
+        private static bool InsideRoundedRect(int x, int y, int size, int radius)
+        {
+            int c = radius - 1;
+            if (x < radius && y < radius) return Dist2(x, y, c, c) <= radius * radius;
+            if (x >= size - radius && y < radius) return Dist2(x, y, size - 1 - c, c) <= radius * radius;
+            if (x < radius && y >= size - radius) return Dist2(x, y, c, size - 1 - c) <= radius * radius;
+            if (x >= size - radius && y >= size - radius) return Dist2(x, y, size - 1 - c, size - 1 - c) <= radius * radius;
+            return true;
+        }
+
+        private static int Dist2(int x1, int y1, int x2, int y2)
+        {
+            int dx = x1 - x2, dy = y1 - y2;
+            return dx * dx + dy * dy;
         }
 
         public void ShowBalloon(string title, string text)

@@ -89,7 +89,7 @@ namespace MemoryManager
                 Console.WriteLine($"[T] AppConfig.Load              : {sw.Elapsed.TotalMilliseconds:F1} ms");
                 sw.Restart();
 
-                var hostVersion = "2.0.0";
+                var hostVersion = UpdateService.CurrentVersion;
                 var mgr = new PluginManager(config, hostVersion, hostAssembly);
                 Console.WriteLine($"[T] PluginManager ctor          : {sw.Elapsed.TotalMilliseconds:F1} ms");
                 sw.Restart();

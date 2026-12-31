@@ -97,7 +97,7 @@ namespace MemoryManager.ViewModels
         public bool IsAutoStartEnabled { get => _isAutoStartEnabled; set { if (_isAutoStartEnabled == value) return; var s = value ? _startupService.EnableAutoStart() : _startupService.DisableAutoStart(); if (s) { _isAutoStartEnabled = value; _config.StartWithWindows = value; _config.Save(); OnPropertyChanged(); StatusMessage = value ? Lang.Get("AutoStartEnabled") : Lang.Get("AutoStartDisabled"); } else StatusMessage = value ? Lang.Get("AutoStartFailed") : Lang.Get("AutoStartDisableFailed"); } }
         private string _selectedLanguage;
         public string SelectedLanguage { get => _selectedLanguage; set { if (_selectedLanguage == value) return; _selectedLanguage = value; _config.Language = value; _config.Save(); Lang.SetLanguage(value); OnPropertyChanged(); RefreshAllText(); } }
-        public string WindowTitle => Lang.Get("AppTitle");
+        public string WindowTitle => Lang.Get("AppTitle") + " v" + UpdateService.CurrentVersion;
         private ObservableCollection<ProcessMemoryInfo> _processList;
         public ObservableCollection<ProcessMemoryInfo> ProcessList { get => _processList; set { _processList = value; OnPropertyChanged(); } }
         private ProcessMemoryInfo _selectedProcess;

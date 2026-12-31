@@ -7,7 +7,7 @@ namespace MemoryManager.Services
 {
     public class UpdateService
     {
-        private const string CurrentVersion = "2.0.0";
+        public const string CurrentVersion = "2.1.0";
         private const string UpdateCheckUrl = "https://api.github.com/repos/Steve20130802/MemoryManager/releases/latest";
         // 超时压到 10 秒：更新检查只是附加能力，不能长期占着一个连接和线程
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };

@@ -1,6 +1,10 @@
-# MemoryManager v2.0.0
+# MemoryManager
 
 轻量级 Windows 内存管理工具，基于 .NET 9 + WPF，采用插件化架构，内置内存概览、游戏模式、开发模式、日志分析四大功能插件，支持深度的系统级内存清理（PCL 同款）。
+
+## 下载
+
+最新版本 **v2.1.0** 请到 [GitHub Releases](https://github.com/Steve20130802/MemoryManager/releases) 下载 `MemoryManager-v2.1.0-win-x64.zip`，解压后直接运行 `MemoryManager.exe`（自包含，无需安装 .NET 运行时）。
 
 ## 主要功能
 
@@ -22,6 +26,7 @@
 
 ### 🎨 界面与体验
 - 四功能页 + 插件管理页，Win11 Acrylic 液态玻璃风格（Indigo 主题）
+- 专属应用图标（indigo→violet 渐变内存芯片），exe / 窗口 / 托盘视觉统一
 - 系统托盘常驻：单击/双击恢复窗口，关闭/最小化到托盘，右键菜单快捷清理
 - 中英双语即时切换，界面语言自动保存
 - PerMonitorV2 高 DPI 感知，窗口自动适配工作区，不再超出屏幕
@@ -72,6 +77,7 @@ MemoryManager/
 ├── Views/                        # MainWindow + Pages/（5 个页面）+ Themes/IndigoTheme
 ├── Converters/ Helpers/          # 值转换器与绑定代理
 ├── NativeTrayIcon.cs             # Win32 托盘图标
+├── app.ico                       # 应用图标
 └── Properties/PublishProfiles/WinX64Light.pubxml   # 轻量化发布配置
 ```
 
