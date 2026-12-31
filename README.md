@@ -1,203 +1,88 @@
-### 多语言支持
-- 中文（zh-CN）
-- 英文（en-US）
-- 界面切换语言后即时生效
-- 语言选择自动保存到配置文件
+# MemoryManager v2.0.0
 
-### 自动更新
-- 启动时后台检查 GitHub Releases 最新版本
-- 每天最多检查一次，避免频繁请求
-- 发现新版本时弹窗提示，支持一键下载
-- 下载完成后提示手动安装
+轻量级 Windows 内存管理工具，基于 .NET 9 + WPF，采用插件化架构，内置内存概览、游戏模式、开发模式、日志分析四大功能插件，支持深度的系统级内存清理（PCL 同款）。
 
-### 更新公告
-- 首次运行显示欢迎公告（功能介绍）
-- 版本更新后显示更新公告（本次更新内容）
-- 通过 `LastVersion` 字段追踪版本变化
+## 主要功能
 
----
+### 🧩 插件化架构
+- 插件通过 `IPlugin` 契约（`Contracts/` 项目）加载，内置 4 个插件：
+  - **monitor.builtin** — 内存概览：系统/进程内存监控与单进程清理
+  - **mode.game.builtin** — 游戏模式：游戏进程识别与自动内存优化
+  - **mode.dev.builtin** — 开发模式：关键字过滤、峰值重置、开发进程管理
+  - **loganalysis.builtin** — 日志分析：内存峰值/平均负载统计
+- 支持用户级插件目录 `%LOCALAPPDATA%\MemoryManager\Plugins`，插件管理页可直接安装/启用/禁用/卸载插件包。
 
-## 技术特性
+### 🧹 深度内存清理
+- **基础清理**：`EmptyWorkingSet` 压缩全部进程工作集（无需管理员）。
+- **深度清理（管理员）**：启用 `SeIncreaseQuotaPrivilege` / `SeProfileSingleProcessPrivilege` 后通过 `NtSetSystemInformation` 依次执行：
+  1. `MemoryEmptyWorkingSets` — 清空全部工作集
+  2. `MemoryFlushModifiedList` — 刷出修改页列表
+  3. `MemoryPurgeStandbyList` — 清除备用内存列表（PCL 同款）
+- **高压自动降级**：物理内存占用 ≥ 75% 时自动整理（阈值 300MB → 150MB），静默常驻私有内存约 50MB。
 
-### 权限模型
+### 🎨 界面与体验
+- 四功能页 + 插件管理页，Win11 Acrylic 液态玻璃风格（Indigo 主题）
+- 系统托盘常驻：单击/双击恢复窗口，关闭/最小化到托盘，右键菜单快捷清理
+- 中英双语即时切换，界面语言自动保存
+- PerMonitorV2 高 DPI 感知，窗口自动适配工作区，不再超出屏幕
+- 启动时后台检查 GitHub Releases 更新（每天最多一次）
+- `--selftest` 命令行自检：插件发现/初始化/启动全链路诊断
+
+## 构建与发布
+
+```bash
+# 构建
+dotnet build -c Release
+
+# 轻量化单文件发布（win-x64，约 57MB）
+dotnet publish -p:PublishProfile=WinX64Light
+```
+
+发布产物位于 `publish/win-x64-light/`：单文件 `MemoryManager.exe` + `Plugins/` 内置插件目录。
+
+## 权限模型
+
 | 功能 | 权限要求 |
 |------|---------|
 | 系统内存状态查询 | 无需管理员 |
 | 进程列表枚举 | 无需管理员 |
 | 进程工作集清理 (EmptyWorkingSet) | 无需管理员 |
-| 系统文件缓存清理 | 需管理员 |
-| 备用内存列表清理 (Standby List) | 需管理员 |
+| 备用内存列表清理 (PurgeStandbyList) | 需管理员 |
+| 修改页列表刷出 (FlushModifiedList) | 需管理员 |
 
-### 技术栈
-- **语言**: C# (.NET 9.0)
-- **UI 框架**: WPF (MVVM 架构)
-- **底层调用**: P/Invoke (kernel32.dll / psapi.dll / ntdll.dll)
-- **托盘图标**: 纯 Win32 API (Shell_NotifyIcon + CreateDIBSection)
-- **日志**: NLog 6.2.1
-- **配置**: System.Text.Json
-- **部署**: 自包含单文件 exe
+## 技术栈
 
-### 性能指标
-| 指标 | 目标值 |
-|------|--------|
-| 常驻内存 | < 50MB |
-| 空闲 CPU | < 1% |
-| 清理 CPU 峰值 | < 20% |
-| 进程枚举耗时 | < 500ms |
-
----
-
-## 已知限制
-
-- 无权限访问的系统进程（如 csrss.exe）无法获取内存信息，自动跳过
-- 进阶清理功能需要以管理员身份运行，否则自动降级为基础清理模式
-- 不同 Windows 版本的 Native API 行为可能存在微小差异
-- EmptyWorkingSet 释放的内存可能被系统重新分配，实际释放量为估算值
-- 自包含 exe 体积约 60MB（WPF 不支持 .NET trimming）
-- 托盘图标在部分高 DPI 环境下可能显示异常
-
----
+- **语言**：C#（.NET 9.0，无第三方 NuGet 依赖）
+- **UI**：WPF（MVVM）
+- **底层调用**：P/Invoke（kernel32 / psapi / ntdll / advapi32 / user32）
+- **托盘图标**：纯 Win32 API（Shell_NotifyIcon + CreateDIBSection）
+- **配置**：System.Text.Json
+- **部署**：自包含单文件 exe（启用压缩）
 
 ## 文件结构
 
 ```
 MemoryManager/
-├── NativeApi/
-│   └── NativeMethods.cs          # P/Invoke 声明
-├── Models/
-│   ├── ProcessMemoryInfo.cs      # 进程内存模型
-│   ├── SystemMemoryInfo.cs       # 系统内存模型
-│   └── AppConfig.cs              # 配置模型
-├── Services/
-│   ├── MemoryMonitorService.cs   # 内存监控
-│   ├── MemoryCleanerService.cs   # 内存清理
-│   ├── GarbageCleanerService.cs  # 垃圾清理
-│   ├── ProcessWhitelist.cs       # 进程白名单
-│   ├── StartupService.cs         # 开机自启
-│   ├── UpdateService.cs          # 自动更新
-│   ├── Lang.cs                   # 多语言
-│   └── Logger.cs                 # 日志
-├── ViewModels/
-│   └── MainViewModel.cs          # 主视图模型
-├── Views/
-│   ├── MainWindow.xaml           # 主窗口界面
-│   ├── MainWindow.xaml.cs        # 窗口逻辑
-│   ├── UpdateAnnouncementWindow.xaml    # 公告窗口
-│   └── UpdateAnnouncementWindow.xaml.cs # 公告逻辑
-├── Converters/
-│   └── BoolToColorConverter.cs   # 值转换器
-├── Helpers/
-│   └── BindingProxy.cs           # 绑定代理
+├── Contracts/                    # 插件契约（IPlugin / PluginManifest / PluginDiscoverer）
+├── Plugins/                      # 内置插件目录（4 个 *.builtin，plugin.json 清单）
+├── NativeApi/NativeMethods.cs    # P/Invoke 声明 + 权限提升封装
+├── Models/                       # ProcessMemoryInfo / SystemMemoryInfo / AppConfig
+├── Services/                     # 清理/监控/垃圾清理/白名单/自启/更新/多语言/日志
+├── ViewModels/MainViewModel.cs   # 主视图模型
+├── Views/                        # MainWindow + Pages/（5 个页面）+ Themes/IndigoTheme
+├── Converters/ Helpers/          # 值转换器与绑定代理
 ├── NativeTrayIcon.cs             # Win32 托盘图标
-├── App.xaml / App.xaml.cs        # 应用入口
-├── MemoryManager.csproj          # 项目文件
-└── app.manifest                  # 应用清单
+└── Properties/PublishProfiles/WinX64Light.pubxml   # 轻量化发布配置
 ```
 
----
+## 已知限制
+
+- 无权限访问的系统进程（如 csrss.exe）自动跳过，内存信息无法获取
+- 深度清理需以管理员身份运行，否则自动降级为基础清理模式
+- `EmptyWorkingSet` 释放的内存可能被系统重新分配，释放量为估算值
+- 单文件 exe 体积约 57MB（WPF 不支持 .NET trimming）
+- 未签名 exe 使用敏感 API 可能被 Windows Defender / 杀毒软件误报
 
 ## 免责声明
 
 本工具通过 Windows 原生 API 管理系统内存，清理内存不必然提升系统性能。使用进阶清理功能（NtSetSystemInformation 等敏感 API）时，未被签名的 exe 可能被 Windows Defender 或杀毒软件误报，请自行判断并添加白名单。使用本工具产生的一切后果由用户自行承担。
-
-### Multilingual Support
-- Chinese (zh-CN)
-- English (en-US)
-- Takes effect immediately upon switching the interface language
-- Language selection is automatically saved to the configuration file
-
-### Automatic Updates
-- Checks for the latest version on GitHub Releases in the background at startup
-- Checks at most once per day to avoid frequent requests
-- Displays a pop-up notification when a new version is found, supporting one-click download
-- Prompts for manual installation after the download is complete
-
-### Update Announcements
-- Displays a welcome announcement (feature introduction) on the first run
-- Displays an update announcement (details of the current update) after a version upgrade
-- Tracks version changes via the `LastVersion` field
-
----
-
-## Technical Features
-
-### Permission Model
-| Feature | Permission Requirement |
-|------|---------|
-| System memory status query | No admin required |
-| Process list enumeration | No admin required |
-| Process working set cleaning (EmptyWorkingSet) | No admin required |
-| System file cache cleaning | Requires admin |
-| Standby list cleaning | Requires admin |
-
-### Tech Stack
-- **Language**: C# (.NET 9.0)
-- **UI Framework**: WPF (MVVM architecture)
-- **Low-level Calls**: P/Invoke (kernel32.dll / psapi.dll / ntdll.dll)
-- **Tray Icon**: Pure Win32 API (Shell_NotifyIcon + CreateDIBSection)
-- **Logging**: NLog 6.2.1
-- **Configuration**: System.Text.Json
-- **Deployment**: Self-contained single-file exe
-
-### Performance Metrics
-| Metric | Target Value |
-|------|--------|
-| Resident Memory | < 50MB |
-| Idle CPU | < 1% |
-| Cleaning CPU Peak | < 20% |
-| Process Enumeration Time | < 500ms |
-
----
-
-## Known Limitations
-
-- Memory information for system processes inaccessible without permissions (e.g., csrss.exe) is automatically skipped.
-- Advanced cleaning features require running as administrator; otherwise, it automatically falls back to basic cleaning mode.
-- Native API behavior may have minor differences across different Windows versions.
-- Memory released by EmptyWorkingSet may be reallocated by the system, so the actual released amount is an estimate.
-- The self-contained exe size is approximately 60MB (WPF does not support .NET trimming).
-- The tray icon may display abnormally in some high-DPI environments.
-
----
-
-## File Structure
-
-```
-MemoryManager/
-├── NativeApi/
-│   └── NativeMethods.cs          # P/Invoke declarations
-├── Models/
-│   ├── ProcessMemoryInfo.cs      # Process memory model
-│   ├── SystemMemoryInfo.cs       # System memory model
-│   └── AppConfig.cs              # Configuration model
-├── Services/
-│   ├── MemoryMonitorService.cs   # Memory monitoring
-│   ├── MemoryCleanerService.cs   # Memory cleaning
-│   ├── GarbageCleanerService.cs  # Garbage cleaning
-│   ├── ProcessWhitelist.cs       # Process whitelist
-│   ├── StartupService.cs         # Startup on boot
-│   ├── UpdateService.cs          # Automatic updates
-│   ├── Lang.cs                   # Multilingual support
-│   └── Logger.cs                 # Logging
-├── ViewModels/
-│   └── MainViewModel.cs          # Main view model
-├── Views/
-│   ├── MainWindow.xaml           # Main window UI
-│   ├── MainWindow.xaml.cs        # Window logic
-│   ├── UpdateAnnouncementWindow.xaml    # Announcement window
-│   └── UpdateAnnouncementWindow.xaml.cs # Announcement logic
-├── Converters/
-│   └── BoolToColorConverter.cs   # Value converter
-├── Helpers/
-│   └── BindingProxy.cs           # Binding proxy
-├── NativeTrayIcon.cs             # Win32 tray icon
-├── App.xaml / App.xaml.cs        # Application entry point
-├── MemoryManager.csproj          # Project file
-└── app.manifest                  # Application manifest
-```
-
----
-
-## Disclaimer
-
-This tool manages system memory via Windows native APIs. Cleaning memory does not necessarily improve system performance. When using advanced cleaning features (sensitive APIs such as NtSetSystemInformation), unsigned executables may be flagged by Windows Defender or antivirus software; please use your own judgment and add them to the whitelist if necessary. All consequences arising from the use of this tool are borne by the user.

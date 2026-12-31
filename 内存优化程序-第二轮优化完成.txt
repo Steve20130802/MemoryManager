@@ -1,0 +1,2 @@
+结论：本轮加入高压自动降级清理（内存 ≥75% 时整理门槛 300MB→150MB），静默常驻私有内存约 50.8MB、工作集 11–21MB，首轮高压优化整理 19 个进程、释放 5.44GB，Release 构建 0 警告 0 错误。
+产物：C:\Users\Yan\Desktop\MemoryManager\MemoryManager v2.0.0\publish\optimized\MemoryManager.exe

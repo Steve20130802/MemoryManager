@@ -1,0 +1,89 @@
+<Window x:Class="MemoryManager.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:MemoryManager.ViewModels"
+        Title="{Binding WindowTitle}"
+        Width="960" Height="720"
+        MinWidth="800" MinHeight="600"
+        WindowStyle="None"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="Transparent"
+        RenderOptions.BitmapScalingMode="LowQuality"
+        Closing="Window_Closing"
+        StateChanged="Window_StateChanged">
+    <Window.DataContext><vm:MainViewModel/></Window.DataContext>
+
+    <!-- ═══ 窗口主体：深色渐变背景 + 圆角边框 ═══ -->
+    <Border CornerRadius="16" BorderBrush="{StaticResource CardBorder}" BorderThickness="1">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#D2131326" Offset="0"/>
+                <GradientStop Color="#D81A1A2E" Offset="0.5"/>
+                <GradientStop Color="#DC212138" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ═══ 自定义标题栏 ═══ -->
+            <Border Grid.Row="0" Height="42" CornerRadius="16,16,0,0"
+                    Background="{StaticResource CardBgAlt}"
+                    BorderBrush="{StaticResource CardBorder}" BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <Border Width="24" Height="24" CornerRadius="6" Margin="0,0,10,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#6C7BFF" Offset="0"/><GradientStop Color="#C06CCF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock Text="M" FontSize="14" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="{Binding WindowTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <Button Width="36" Height="28" Click="MinimizeButton_Click" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                            <Button.Template><ControlTemplate TargetType="Button">
+                                <Border x:Name="minBtn" CornerRadius="6" Background="Transparent">
+                                    <TextBlock Text="━" FontSize="12" Foreground="{StaticResource TextTertiary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="minBtn" Property="Background" Value="{StaticResource CardBgAlt}"/></Trigger></ControlTemplate.Triggers>
+                            </ControlTemplate></Button.Template>
+                        </Button>
+                        <Button Width="36" Height="28" Click="CloseButton_Click" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                            <Button.Template><ControlTemplate TargetType="Button">
+                                <Border x:Name="closeBtn" CornerRadius="6" Background="Transparent">
+                                    <TextBlock Text="✕" FontSize="12" Foreground="{StaticResource TextTertiary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="closeBtn" Property="Background" Value="#30EF4444"/></Trigger></ControlTemplate.Triggers>
+                            </ControlTemplate></Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ═══ 内容区域：页面由插件视图注册表提供，主窗口只负责挂载 ═══ -->
+            <TabControl Grid.Row="1" Style="{StaticResource GlassTabControl}" Margin="0"
+                        ItemsSource="{Binding Pages}">
+                <TabControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Title}"/>
+                    </DataTemplate>
+                </TabControl.ItemTemplate>
+                <TabControl.ContentTemplate>
+                    <DataTemplate>
+                        <!-- Region 容器：插件给出的页面实例直接塞进 ContentControl -->
+                        <ContentControl Content="{Binding View}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"/>
+                    </DataTemplate>
+                </TabControl.ContentTemplate>
+            </TabControl>
+        </Grid>
+    </Border>
+</Window>

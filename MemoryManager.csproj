@@ -4,22 +4,37 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MemoryManager</AssemblyName>
     <RootNamespace>MemoryManager</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <AssemblyTitle>MemoryManager - Windows 内存管理工具</AssemblyTitle>
-    <Description>轻量级 Windows 内存管理插件，提供实时监控和一键清理功能</Description>
+    <Description>轻量级 Windows 内存管理工具，插件化架构，支持游戏/开发/日志分析模式</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 关闭自动生成程序集信息文件，避免与 WPF _wpftmp 临时工程重复输出 TargetFrameworkAttribute -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <!-- 主工程通过 ProjectReference 引用 Contracts；显式排除 Contracts/ 源码，避免 SDK 默认 glob 把源文件重复编译进主工程（CS0436 类型冲突） -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Contracts\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishReadyToRun>false</PublishReadyToRun>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Contracts\MemoryManager.Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- 内置插件清单 plugin.json 输出到运行目录 Plugins/<id>/plugin.json -->
+  <ItemGroup>
+    <Content Include="Plugins\monitor.builtin\plugin.json" Link="Plugins\monitor.builtin\plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Plugins\mode.game.builtin\plugin.json" Link="Plugins\mode.game.builtin\plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Plugins\mode.dev.builtin\plugin.json" Link="Plugins\mode.dev.builtin\plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Plugins\loganalysis.builtin\plugin.json" Link="Plugins\loganalysis.builtin\plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>
